@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<!-- TradingAgents CN Web edition | adapted from or added to TauricResearch/TradingAgents (Apache-2.0). -->
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{ report.ticker }} · 研究报告</title><link rel="stylesheet" href="/static/workspace.css"><link rel="stylesheet" href="/static/print.css"></head>
+<body><article class="report-page">
+<div class="print-toolbar"><span>保留网页原文与版式 · 在打印窗口选择“保存为PDF”</span><button id="print-button" onclick="printReport()" disabled>正在准备报告…</button></div>
+<div class="print-meta"><strong>{{ report.ticker }} · {{ report.date }}</strong><span class="{% if report.status != 'completed' %}stage-badge{% endif %}">{{ '完整报告' if report.status == 'completed' else '阶段报告 · 尚未完成' }}</span><span>导出时间 {{ generated_at }}</span></div>
+<div class="content-heading"><h2>让结论有迹可循。</h2></div>
+<div id="report-chart" hidden><h3>市场走势</h3><img id="chart-image" alt="当前网页市场走势图"><p id="chart-caption"></p></div>
+<p id="chart-note">当前没有可匹配此任务的行情图，保留完整报告正文。</p>
+<div id="report-content"></div>
+</article><script src="/static/report.js"></script><script src="/static/report-print.js"></script><script>initializePrintReport({{ report | tojson }});</script></body></html>

@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<!-- TradingAgents CN Web edition | adapted from or added to TauricResearch/TradingAgents (Apache-2.0). -->
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#f5f5f7">
+<title>TradingAgents CN Web · A 股研究工作台</title>
+<link rel="stylesheet" href="/static/workspace.css">
+<link rel="stylesheet" href="/static/studio.css">
+</head>
+<body>
+<svg class="svg-defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
+<symbol id="i-logo" viewBox="0 0 24 24"><path d="M5 5v14M12 2v20M19 6v13"/><path d="M3 8h4v6H3zM10 6h4v9h-4zM17 10h4v6h-4z"/></symbol>
+<symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></symbol>
+<symbol id="i-log" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h10"/><circle cx="19" cy="19" r="1"/></symbol>
+<symbol id="i-report" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 13h8M8 17h5"/></symbol>
+<symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12l4 4L19 6"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+<symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5M6 7a7 7 0 0 1 12-2l2 3M4 16l2 3a7 7 0 0 0 12-2"/></symbol>
+<symbol id="i-spark" viewBox="0 0 24 24"><path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5z"/></symbol>
+<symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 16v4h16v-4"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V3H3v13h5"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 8 9 8 9s8-4 8-9V6zM8 12l3 3 5-6"/></symbol>
+<symbol id="i-side" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M9 4v16M5 9h1m-1 3h1"/></symbol>
+<symbol id="i-star" viewBox="0 0 24 24"><path d="m12 2 3 6.4 7 1-5 5 1.2 7-6.2-3.3-6.2 3.3 1.2-7-5-5 7-1z"/></symbol>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M2 11 12 2l10 9m-17-2v12h5v-7h4v7h5V9"/></symbol>
+<symbol id="i-wave" viewBox="0 0 24 24"><path d="M1 12h3l2-6 4 15 3-19 4 15 2-8 2 3h2"/></symbol>
+<symbol id="i-find" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></symbol>
+<symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V2m-4 4 4-4 4 4M7 10H4v11h16V10h-3"/></symbol>
+</defs></svg>
+<div class="app-shell">
+<div id="shade" onclick="side(false)"></div>
+<nav id="library">
+<div class="wordmark"><svg><use href="#i-wave"/></svg>TradingAgents</div>
+<label class="find"><svg><use href="#i-find"/></svg><input id="lookup" type="search" placeholder="搜索股票或代码" aria-label="搜索研究记录"></label>
+<button data-page="home" onclick="homePage()"><svg><use href="#i-home"/></svg>研究首页</button>
+<button data-page="stars" onclick="showPage('stars')"><svg><use href="#i-star"/></svg>自选股</button>
+<button data-page="history" onclick="showPage('history')" title="查看已完成分析与导出PDF"><svg><use href="#i-clock"/></svg>研究记录</button>
+<button data-page="resume" onclick="showPage('resume')"><svg><use href="#i-refresh"/></svg>断点续做 <span id="pending"></span></button>
+<button data-page="live" onclick="showPage('live')"><svg><use href="#i-grid"/></svg>研究进度 <i id="pulse"></i></button>
+<h4>最近研究</h4><div id="recent"></div>
+<button id="settings" onclick="configure(true)"><svg><use href="#i-side"/></svg>研究设置</button>
+</nav>
+<main>
+<header><button aria-label="切换侧栏" onclick="side()"><svg><use href="#i-side"/></svg></button><span id="crumb">研究首页</span>
+<button id="favorite" aria-label="加入自选股" onclick="favorite()"><svg><use href="#i-star"/></svg></button>
+<button id="share" aria-label="复制本机报告链接" title="复制本机报告链接" onclick="shareReport()"><svg><use href="#i-share"/></svg></button>
+<button id="create" onclick="configure(false)">＋ 新建研究</button><span hidden id="header-date"></span></header>
+<dialog id="setup"><button class="close" aria-label="关闭设置" onclick="this.closest('dialog').close()">×</button><aside id="config-panel" aria-label="研究配置">
+  <button class="mobile-config-toggle" onclick="toggleMobileConfig()" aria-expanded="true" aria-controls="config-fields" id="config-toggle">研究设置<span>收起 ⌃</span></button>
+  <div class="config-scroll" id="config-fields">
+    <div class="panel-heading"><span class="eyebrow">NEW RESEARCH</span><h2>新建研究<span class="heading-index">01</span></h2><p>定义问题，让团队开始研究。</p></div>
+    <div class="form-group ticker-field"><label for="cfg-ticker">研究标的<span>SYMBOL</span></label><div class="ticker-input"><input type="text" id="cfg-ticker" value="600963" placeholder="600963 / AAPL / 0700.HK" autocomplete="off" spellcheck="false"><svg><use href="#i-arrow"/></svg></div></div>
+    <div class="field-row"><div class="form-group"><label for="cfg-date">分析日期</label><input type="date" id="cfg-date"></div><div class="form-group"><label for="cfg-language">报告语言</label><select id="cfg-language"></select></div></div>
+    <div class="section-rule"></div>
+    <div class="form-group"><label>分析视角<span class="field-hint">可多选</span></label><div class="checkbox-group" id="cfg-analysts">
+      <label class="checked"><input type="checkbox" value="market" checked><span class="check-mark"></span>市场走势</label>
+      <label class="checked"><input type="checkbox" value="social" checked><span class="check-mark"></span>新闻语气</label>
+      <label class="checked"><input type="checkbox" value="news" checked><span class="check-mark"></span>新闻事件</label>
+      <label class="checked"><input type="checkbox" value="fundamentals" checked><span class="check-mark"></span>公司基本面</label>
+    </div></div>
+    <details class="advanced-views"><summary>加入专业分析<span>＋</span></summary><div class="checkbox-group" id="cfg-enhanced-analysts">
+      <label><input type="checkbox" value="compliance"><span class="check-mark"></span>合规核查</label>
+      <label><input type="checkbox" value="modeler"><span class="check-mark"></span>财务建模</label>
+      <label><input type="checkbox" value="valuation"><span class="check-mark"></span>估值分析</label>
+      <label><input type="checkbox" value="competitive"><span class="check-mark"></span>竞争格局</label>
+      <label><input type="checkbox" value="catalyst"><span class="check-mark"></span>催化剂</label>
+    </div></details>
+    <div class="form-group"><label>研究深度</label><div class="depth-group" id="cfg-depth"><button data-value="1" aria-pressed="false">快速</button><button data-value="3" class="active" aria-pressed="true">标准</button><button data-value="5" aria-pressed="false">深入</button></div><p class="field-note" id="depth-description">多空观点充分讨论，兼顾效率与深度。</p></div>
+    <details class="model-settings"><summary>模型设置<span class="detail-chevron">⌄</span></summary><div class="model-fields"><div class="form-group"><label for="cfg-provider">服务提供商</label><select id="cfg-provider"></select></div><div id="chatgpt-connection" hidden style="padding:12px;border:1px solid var(--border,#d8ded7);border-radius:10px;margin-bottom:12px;font-size:12px;line-height:1.7"><strong>使用 ChatGPT Plus 订阅额度</strong><p id="chatgpt-status" role="status">检查连接中…</p><div style="display:flex;flex-wrap:wrap;gap:8px"><button type="button" id="chatgpt-login">Continue with ChatGPT</button><button type="button" id="chatgpt-refresh" hidden>刷新模型</button><button type="button" id="chatgpt-verify" hidden>测试连接</button><button type="button" id="chatgpt-disconnect" hidden>断开连接</button></div><a href="https://chatgpt.com/#settings/Usage" target="_blank" rel="noopener noreferrer">查看和管理 ChatGPT 用量 ↗</a><p style="margin-bottom:0">Plus 额度由各应用共享。模型以账号授权列表为准，达到限额后暂停并可继续任务。</p></div><div class="model-row"><div class="form-group"><label for="cfg-quick-model">快速思考</label><select id="cfg-quick-model"></select></div><div class="form-group"><label for="cfg-deep-model">深度思考</label><select id="cfg-deep-model"></select></div></div></div></details>
+    <div class="save-setting"><svg><use href="#i-shield"/></svg><div><label for="cfg-checkpoint">自动保存进度<input type="checkbox" id="cfg-checkpoint" checked role="switch" aria-label="自动保存进度"></label><p>暂停或重启后，可从已保存步骤继续。</p></div></div>
+
+  </div>
+  <div class="config-actions"><button id="btn-start" onclick="startAnalysis()"><span>开始研究</span><svg><use href="#i-arrow"/></svg></button><button id="btn-stop" onclick="stopAnalysis()">暂停并保存</button><span class="action-note" id="action-note">完成后的报告可复制或下载</span></div>
+</aside></dialog>
+<dialog id="discard"><h2>删除断点？</h2><p id="discard-name"></p><p>已保存的进度和阶段报告将永久删除。此操作无法撤销。</p><div><button onclick="this.closest('dialog').close()" autofocus>取消</button><button id="confirm">删除断点</button></div></dialog>
+<section class="screen" id="home"><div id="overview"></div></section>
+<section class="screen" id="stars"><h1>自选股</h1><div id="star-list"></div></section>
+<section class="screen" id="resume">    <div class="resume-section"><div class="section-heading"><h3>未完成的分析<span id="run-count">0</span></h3><button class="icon-button" onclick="refreshRuns()" aria-label="刷新任务列表" title="刷新任务列表"><svg><use href="#i-refresh"/></svg></button></div><div id="resume-list" aria-live="polite">正在读取…</div></div></section>
+<section class="screen" id="history"></section>
+<section class="screen" id="live">
+<section id="results-panel" aria-label="研究结果">
+<div class="history-shortcut" hidden><button onclick="switchTab('history')"><svg><use href="#i-report"/></svg>查看已完成分析与导出PDF</button></div>
+  <div class="workspace-top"><div><div class="eyebrow">RESEARCH WORKSPACE</div><h1>研究概览<span class="title-dot">.</span></h1></div><div class="current-research"><span class="research-symbol" id="workspace-symbol">AAPL</span><span id="workspace-date"></span><span class="run-state" id="workspace-status" data-state="idle"><i></i>准备就绪</span></div></div>
+  <div id="connection-notice" role="status"><div><strong>连接已断开，后台任务可能仍在运行</strong><p>已收到的报告已保留。重新连接只读取进度，不会启动新的分析。</p></div><button id="btn-reconnect" onclick="reconnectAnalysis()">重新连接</button></div>
+  <div id="stats-bar" aria-label="分析统计"><div class="stat"><label>运行时间</label><span id="stat-elapsed">00:00</span></div><div class="stat"><label>已完成报告</label><span id="stat-reports">0/0</span></div><div class="stat"><label>模型调用</label><span id="stat-llm">0</span><small>次</small></div><div class="stat"><label>数据工具</label><span id="stat-tools">0</span><small>次</small></div><div class="stat token-stat"><label>输入 Tokens</label><span id="stat-tokens-in">0</span></div><div class="stat token-stat"><label>输出 Tokens</label><span id="stat-tokens-out">0</span></div></div>
+  <div class="tabs" role="tablist" aria-label="研究视图"><button class="active" id="view-progress" data-tab="progress" role="tab" aria-selected="true" aria-controls="tab-progress">团队进度<span class="tab-marker"></span></button><button id="view-report" data-tab="report" role="tab" aria-selected="false" aria-controls="tab-report">分析报告</button><button id="view-messages" data-tab="messages" role="tab" aria-selected="false" aria-controls="tab-messages">运行日志</button><button id="view-history" data-tab="history" role="tab" aria-selected="false" aria-controls="tab-history">已完成分析</button><div class="tabs-note"><span class="local-dot"></span> 实时更新</div></div>
+  <div class="tab-content active" id="tab-progress" role="tabpanel" aria-labelledby="view-progress">
+    <div class="empty-state" id="progress-empty"><svg><use href="#i-spark"/></svg><h3>开始一次新的研究</h3><p>选择标的与分析视角，团队会逐步形成有依据的研究报告。</p></div>
+    <div class="team-heading"><h2>协作团队</h2><span id="team-summary">等待研究开始</span></div><div class="progress-grid" id="progress-grid"></div>
+    <div class="workspace-foot"><span>TradingAgents / 多视角研究</span><span>研究报告供你审阅与判断</span></div>
+  </div>
+  <div class="tab-content" id="tab-messages" role="tabpanel" aria-labelledby="view-messages"><div class="content-heading"><div><span class="eyebrow">LIVE ACTIVITY</span><h2>研究过程，实时可见。</h2></div><span class="quiet-badge">最近 200 条</span></div><div class="empty-state" id="messages-empty"><svg><use href="#i-log"/></svg><h3>研究还未开始</h3><p>开始后，团队思考与数据调用会在这里记录。</p></div><div id="messages-list" role="log" aria-label="运行日志"></div></div>
+  <div class="tab-content" id="tab-report" role="tabpanel" aria-labelledby="view-report"><div class="content-heading"><div><span class="eyebrow">RESEARCH REPORT</span><h2>让结论有迹可循。</h2></div><div class="report-actions" id="report-actions" style="display:none"><button onclick="copyReport()"><svg><use href="#i-copy"/></svg>复制</button><button onclick="exportPDF()" id="btn-pdf" title="打开干净报告页，在浏览器打印窗口选择保存为PDF"><svg><use href="#i-report"/></svg>导出PDF / 打印</button><button onclick="downloadReport()"><svg><use href="#i-download"/></svg>下载报告</button></div></div><div class="empty-state" id="report-empty"><svg><use href="#i-report"/></svg><h3>你的研究报告将在这里呈现</h3><p>分析过程中逐步生成，完成后可以复制或下载。</p></div><div id="kline-wrap" style="display:none"><div class="chart-heading"><h3>市场走势</h3><span id="kline-ticker-label"></span><div id="kline-periods"><button data-days="60" class="kline-pbtn">3月</button><button data-days="120" class="kline-pbtn">6月</button><button data-days="250" class="kline-pbtn active">1年</button><button data-days="500" class="kline-pbtn">2年</button><button data-days="1250" class="kline-pbtn">5年</button></div></div><div id="kline-chart"></div></div><div id="report-content"></div></div>
+<div class="tab-content" id="tab-history" role="tabpanel" aria-labelledby="view-history"><div class="content-heading"><div><span class="eyebrow">SAVED RESEARCH</span><h2>已完成分析</h2><p>报告已保存，查看不会重新运行研究。</p></div><button onclick="loadCompletedRuns(1)">刷新列表</button></div><div id="history-list" aria-live="polite"></div><div id="history-pages" class="history-pages"></div></div>
+</section></section>
+</main>
+</div>
+<script src="/static/report.js"></script>
+<script src="/static/history.js"></script>
+<script>
+// ── State ────────────────────────────────────────────────────────────────────
+let providerData = [];
+let eventSource = null;
+let running = false;
+let fullReport = '';
+let agentsState = {};
+let activeRunId = null;
+let streamController = null;
+let streamGeneration = 0;
+let resumeRecords = [];
+let resumeVersion = 0;
+let sseLastId = 0;
+let uiRunState = 'idle';
+let runConfirmed = false;
+let streamTerminal = false;
+
+// ── Init ─────────────────────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  // Set today's date
+  const today = new Date();
+  document.getElementById('cfg-date').value = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
+
+  document.getElementById('header-date').textContent = today.toLocaleDateString('zh-CN', {year:'numeric',month:'2-digit',day:'2-digit'});
+  syncResearchLabel();
+  buildProgressGrid(true);
+  ['cfg-ticker','cfg-date'].forEach(id => document.getElementById(id).addEventListener('input', () => { if (!running) syncResearchLabel(); }));
+  document.querySelectorAll('.checkbox-group input').forEach(input => input.addEventListener('change', () => { if (!running) buildProgressGrid(true); }));
+  document.querySelectorAll('.tabs button:not([hidden])').forEach(button => button.addEventListener('keydown', event => {
+    const buttons = [...document.querySelectorAll('.tabs button:not([hidden])')];
+    let next = buttons.indexOf(button);
+    if (event.key === 'ArrowRight') next = (next + 1) % buttons.length;
+    else if (event.key === 'ArrowLeft') next = (next + buttons.length - 1) % buttons.length;
+    else if (event.key === 'Home') next = 0;
+    else if (event.key === 'End') next = buttons.length - 1;
+    else return;
+    event.preventDefault(); buttons[next].focus(); switchTab(buttons[next].dataset.tab);
+  }));
+
+  // Tab switching
+  document.querySelectorAll('.tabs button:not([hidden])').forEach(btn => {
+    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+  });
+
+  // Use the browser's native checkbox toggle exactly once.
+  document.querySelectorAll('.checkbox-group label').forEach(label => {
+    const cb = label.querySelector('input');
+    cb.addEventListener('change', () => label.classList.toggle('checked', cb.checked));
+  });
+
+  // Depth buttons
+  document.querySelectorAll('.depth-group button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.depth-group button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.querySelectorAll('.depth-group button').forEach(button => button.setAttribute('aria-pressed', String(button === btn)));
+      updateDepthDescription();
+    });
+  });
+
+  // Provider change -> update models
+  document.getElementById('cfg-provider').addEventListener('change', updateModels);
+
+  // Load providers
+  loadProviders().then(async () => {
+    const records = await refreshRuns();
+    let saved;
+    try { saved = localStorage.getItem('tradingagents-active-run'); } catch (_) {}
+    const active = records.find(record => record.run_id === saved && ['running', 'pausing'].includes(record.status));
+    if (active) attachRun(active);
+    else if (saved) {
+      try {
+        const response = await fetch(`/api/runs/${encodeURIComponent(saved)}`);
+        if (response.ok) {
+          const record = await response.json();
+          if (record.status === 'completed') attachRun(record);
+        }
+      } catch (_) {}
+    }
+  });
+});
+
+// ── API ──────────────────────────────────────────────────────────────────────
+async function loadProviders() {
+  try {
+    const resp = await fetch('/api/providers');
+    const data = await resp.json();
+
+    providerData = data.providers;
+
+    // Populate languages
+    const langSel = document.getElementById('cfg-language');
+    data.languages.forEach(l => {
+      const opt = document.createElement('option');
+      opt.value = l.value; opt.textContent = l.label;
+      if (l.value === 'Chinese') opt.selected = true;
+      langSel.appendChild(opt);
+    });
+
+    // Populate providers
+    const provSel = document.getElementById('cfg-provider');
+    providerData.forEach(p => {
+      const opt = document.createElement('option');
+      opt.value = p.key; opt.textContent = p.display;
+      if (p.key === (data.default_provider || 'deepseek')) opt.selected = true;
+      provSel.appendChild(opt);
+    });
+
+    updateModels();
+  } catch (e) {
+    showToast('无法加载提供商列表: ' + e.message, 'error');
+  }
+}
+
+function updateModels() {
+  const provider = document.getElementById('cfg-provider').value;
+  const pd = providerData.find(p => p.key === provider);
+  if (!pd) return;
+  if (window.onChatGPTProviderChange) window.onChatGPTProviderChange(provider);
+
+  ['quick', 'deep'].forEach(mode => {
+    const sel = document.getElementById(`cfg-${mode === 'quick' ? 'quick' : 'deep'}-model`);
+    sel.innerHTML = '';
+    pd.models[mode].forEach(m => {
+      const opt = document.createElement('option');
+      opt.value = m.value; opt.textContent = m.label;
+      sel.appendChild(opt);
+    });
+    // Prefer Flash/non-reasoning models for better rate limits
+    const flashOpt = Array.from(sel.options).find(o => o.value.includes('flash'));
+    if (flashOpt) flashOpt.selected = true;
+  });
+}
+
+// ── Analysis ─────────────────────────────────────────────────────────────────
+function getConfig() {
+  const analysts = [];
+  document.querySelectorAll('#cfg-analysts input:checked').forEach(cb => analysts.push(cb.value));
+  document.querySelectorAll('#cfg-enhanced-analysts input:checked').forEach(cb => analysts.push(cb.value));
+
+  const depthBtn = document.querySelector('#cfg-depth button.active');
+  const depth = depthBtn ? parseInt(depthBtn.dataset.value) : 1;
+
+  return {
+    ticker: document.getElementById('cfg-ticker').value.trim() || 'SPY',
+    analysis_date: document.getElementById('cfg-date').value,
+    output_language: document.getElementById('cfg-language').value,
+    analysts: analysts,
+    research_depth: depth,
+    llm_provider: document.getElementById('cfg-provider').value,
+    quick_model: document.getElementById('cfg-quick-model').value,
+    deep_model: document.getElementById('cfg-deep-model').value,
+    checkpoint_enabled: document.getElementById('cfg-checkpoint').checked,
+  };
+}
+
+function startAnalysis(resumeId = null, restoredConfig = null) {
+  if (running) return;
+  if (!restoredConfig && !document.getElementById('cfg-ticker').value.trim()) {
+    document.getElementById('cfg-ticker').focus();
+    return;
+  }
+  const config = restoredConfig || getConfig();
+  if (!config.analysts.length) { showToast('请至少选择一个分析视角。', 'error'); return; }
+  if (!config.analysis_date) { showToast('请选择分析日期。', 'error'); return; }
+  activeRunId = resumeId || null;
+  runConfirmed = false;
+  streamTerminal = false;
+  sseLastId = 0;
+  try { localStorage.removeItem('tradingagents-active-run'); } catch (_) {}
+  document.getElementById('connection-notice').style.display = 'none';
+  document.getElementById('btn-stop').disabled = true;
+  document.getElementById('btn-stop').textContent = '正在连接任务…';
+  document.getElementById('setup').close();
+  showPage('live');
+  switchTab('progress');
+  running = true;
+  fullReport = '';
+  reportSections = {};
+  agentsState = {};
+  setRunState('running', resumeId ? '继续研究中' : '研究进行中');
+  syncResearchLabel(config);
+  updateStats({});
+  setConfigLocked(true);
+  switchTab('progress');
+
+  // UI state
+  document.getElementById('btn-start').disabled = true;
+  document.getElementById('btn-start').textContent = '研究进行中…';
+  document.getElementById('btn-stop').style.display = 'block';
+  document.getElementById('report-content').innerHTML = '';
+  document.getElementById('report-actions').style.display = 'none';
+  document.getElementById('messages-list').innerHTML = '';
+  document.getElementById('progress-grid').innerHTML = '';
+  document.getElementById('progress-grid').style.display = 'none';
+  document.getElementById('progress-empty').style.display = 'flex';
+  document.getElementById('messages-empty').style.display = 'flex';
+  document.getElementById('report-empty').style.display = 'flex';
+  clearReportEmptyOnUpdate = true;
+
+  // Build agent structure placeholder
+  buildProgressGrid();
+
+  if (resumeId) config.resume_run_id = resumeId;
+
+  // Load K-line chart for the ticker right away
+  loadKline(config.ticker, 250);
+
+  readAnalysisStream('/api/analyze', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(config),
+  });
+}
+
+function rememberRun(id) {
+  activeRunId = id;
+  runConfirmed = true;
+  document.getElementById('btn-stop').disabled = false;
+  document.getElementById('btn-stop').textContent = '暂停并保存';
+  try { localStorage.setItem('tradingagents-active-run', id); } catch (_) {}
+}
+
+async function readAnalysisStream(url, options = {}) {
+  const generation = ++streamGeneration;
+  if (streamController) streamController.abort();
+  streamController = new AbortController();
+  let reader;
+  let connectionError = null;
+  streamTerminal = false;
+  try {
+    const response = await fetch(url, {...options, signal: streamController.signal});
+    if (generation !== streamGeneration) return;
+    if (!response.ok) {
+      let message = 'HTTP ' + response.status;
+      try { message = (await response.json()).error || message; } catch (_) {}
+      throw new Error(message);
+    }
+    const runId = response.headers.get('X-Run-ID');
+    if (runId) rememberRun(runId);
+    reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    while (generation === streamGeneration && running) {
+      const {done, value} = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, {stream:true});
+      buffer = buffer.replace(/\r\n/g, '\n');
+      const blocks = buffer.split('\n\n');
+      buffer = blocks.pop();
+      for (const block of blocks) {
+        if (generation !== streamGeneration) break;
+        processSSELines(block.split('\n'));
+      }
+    }
+  } catch (err) {
+    if (generation === streamGeneration && err.name !== 'AbortError') connectionError = err.message;
+  } finally {
+    if (reader) { try { await reader.cancel(); } catch (_) {} }
+    if (generation === streamGeneration) {
+      if (streamTerminal) onComplete();
+      else if (activeRunId) markDisconnected(connectionError);
+      else {
+        setRunState('failed', '任务未启动');
+        onComplete();
+        showToast(connectionError || '任务连接未建立，请重试。', 'error');
+      }
+    }
+  }
+}
+
+function markDisconnected(message) {
+  setRunState('disconnected', '连接已断开');
+  document.getElementById('connection-notice').style.display = 'flex';
+  document.getElementById('btn-reconnect').disabled = false;
+  if (message) showToast('连接中断：' + message, 'error');
+}
+function reconnectAnalysis() {
+  if (!activeRunId) return;
+  running = true;
+  document.getElementById('btn-reconnect').disabled = true;
+  setRunState('running', '正在重新连接');
+  // Full replay also works after server restart; report sections overwrite by key.
+  readAnalysisStream(`/api/runs/${encodeURIComponent(activeRunId)}/events`);
+}
+function toggleMobileConfig() {
+  const panel = document.getElementById('config-panel');
+  const collapsed = panel.classList.toggle('config-collapsed');
+  const button = document.getElementById('config-toggle');
+  button.setAttribute('aria-expanded', String(!collapsed));
+  button.querySelector('span').textContent = collapsed ? '展开 ⌄' : '收起 ⌃';
+}
+function collapseMobileConfig() {
+  document.querySelectorAll('#config-panel details').forEach(detail => detail.open = false);
+  if (window.matchMedia('(max-width:760px)').matches && !document.getElementById('config-panel').classList.contains('config-collapsed')) toggleMobileConfig();
+}
+
+async function stopAnalysis() {
+  if (!activeRunId || !running || !runConfirmed) return;
+  const button = document.getElementById('btn-stop');
+  button.disabled = true;
+  button.textContent = '正在保存进度…';
+  try {
+    const response = await fetch(`/api/runs/${encodeURIComponent(activeRunId)}/pause`, {method:'POST'});
+    if (!response.ok) throw new Error('暂停请求失败');
+    const result = await response.json();
+    if (['completed','paused','failed','interrupted'].includes(result.status)) {
+      showToast('任务已结束，正在读取保存状态。', 'success');
+      reconnectAnalysis();
+      return;
+    }
+    setRunState('paused', '正在保存进度');
+    showToast('已请求暂停，当前步骤结束后保存进度。', 'success');
+  } catch (err) {
+    button.disabled = false;
+    button.textContent = '暂停并保存';
+    setRunState('running', '研究进行中');
+    showToast(err.message, 'error');
+  }
+}
+
+async function refreshRuns() {
+  const version = ++resumeVersion;
+  const list = document.getElementById('resume-list');
+  try {
+    const response = await fetch('/api/runs');
+    if (!response.ok) throw new Error('读取任务失败');
+    const current = (await response.json()).runs || [];
+    if (version !== resumeVersion) return resumeRecords;
+    resumeRecords = current;
+    document.getElementById('pending').textContent = resumeRecords.length || '';
+    list.replaceChildren();
+    document.getElementById('run-count').textContent = resumeRecords.length;
+    const labels = {running:'运行中', pausing:'正在暂停', paused:'已暂停', failed:'中断，可重试', interrupted:'待继续'};
+    for (const record of resumeRecords) {
+      const row = document.createElement('div');
+      row.className = 'resume-card';
+      const label = document.createElement('div');
+      label.className = 'resume-title';
+      label.textContent = `${record.config.ticker} · ${record.config.analysis_date} · ${labels[record.status] || record.status}`;
+      row.appendChild(label);
+      const detail = document.createElement('div');
+      detail.className = 'resume-detail';
+      detail.textContent = record.legacy
+        ? '旧断点：保留已完成报告，使用当前选择的模型和研究深度继续。'
+        : `已保存 ${(record.completed_reports || []).length} 个报告步骤`;
+      row.appendChild(detail);
+      const button = document.createElement('button');
+      const active = ['running','pausing'].includes(record.status);
+      button.textContent = active ? '查看进度' : '继续分析';
+      button.disabled = running;
+      button.addEventListener('click', () => active ? attachRun(record) : resumeRun(record));
+      row.appendChild(button);
+      if (!active) addDiscard(row, record);
+      list.appendChild(row);
+    }
+    if (!resumeRecords.length) list.textContent = '暂无未完成任务';
+    return resumeRecords;
+  } catch (err) {
+    if (version !== resumeVersion) return resumeRecords;
+    list.textContent = '暂时无法读取任务，可点击刷新重试。';
+    return [];
+  }
+}
+
+function applyConfig(config) {
+  document.getElementById('cfg-ticker').value = config.ticker;
+  document.getElementById('cfg-date').value = config.analysis_date;
+  if (config.output_language) document.getElementById('cfg-language').value = config.output_language;
+  if (config.llm_provider) {
+    document.getElementById('cfg-provider').value = config.llm_provider;
+    updateModels();
+  }
+  for (const [field, id] of [['quick_model','cfg-quick-model'],['deep_model','cfg-deep-model']]) {
+    if (!config[field]) continue;
+    const select = document.getElementById(id);
+    if (![...select.options].some(option => option.value === config[field])) {
+      select.add(new Option(config[field], config[field]));
+    }
+    select.value = config[field];
+  }
+  if (config.analysts) {
+    document.querySelectorAll('.checkbox-group input').forEach(input => {
+      input.checked = config.analysts.includes(input.value);
+      input.closest('label').classList.toggle('checked', input.checked);
+    });
+  }
+  if (config.research_depth) document.querySelectorAll('.depth-group button').forEach(button => {
+    const active = Number(button.dataset.value) === config.research_depth;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-pressed', String(active));
+  });
+  document.getElementById('cfg-checkpoint').checked = config.checkpoint_enabled !== false;
+  updateDepthDescription();
+  syncResearchLabel(config);
+}
+
+function resumeRun(record) {
+  if (running) return;
+  const config = record.legacy ? {...getConfig(), ...record.config} : {...record.config};
+  applyConfig(config);
+  startAnalysis(record.run_id, config);
+}
+
+function attachRun(record) {
+  if (running) return;
+  applyConfig({...getConfig(), ...record.config});
+  syncResearchLabel(record.config);
+  loadKline(record.config.ticker, 250);
+  sseLastId = 0;
+  streamTerminal = false;
+  runConfirmed = false;
+  document.getElementById('connection-notice').style.display = 'none';
+  document.getElementById('setup').close();
+  showPage('live');
+  switchTab('progress');
+  running = true;
+  fullReport = '';
+  reportSections = {};
+  agentsState = {};
+  setRunState('running', '已连接研究');
+  syncResearchLabel(record.config);
+  updateStats({});
+  setConfigLocked(true);
+  document.getElementById('report-actions').style.display = 'none';
+  document.getElementById('messages-empty').style.display = 'flex';
+  document.getElementById('report-empty').style.display = 'flex';
+  document.getElementById('btn-start').disabled = true;
+  document.getElementById('btn-start').textContent = '研究进行中…';
+  document.getElementById('btn-stop').style.display = 'block';
+  document.getElementById('report-content').innerHTML = '';
+  document.getElementById('messages-list').innerHTML = '';
+  clearReportEmptyOnUpdate = true;
+  buildProgressGrid();
+  rememberRun(record.run_id);
+  readAnalysisStream(`/api/runs/${encodeURIComponent(record.run_id)}/events`);
+}
+
+let clearReportEmptyOnUpdate = true;
+
+function processSSELines(lines) {
+  let eventName = '';
+  let dataLines = [];
+  for (const line of lines) {
+    if (line.startsWith('id: ')) sseLastId = Number(line.slice(4)) || sseLastId;
+    else if (line.startsWith('event: ')) eventName = line.slice(7).trim();
+    else if (line.startsWith('data: ')) dataLines.push(line.slice(6));
+  }
+  if (eventName === 'ping') return;
+  if (eventName === 'done') { if (streamTerminal) onComplete(); else markDisconnected(); return; }
+  try { handleEvent(eventName, JSON.parse(dataLines.join('\n'))); } catch (_) {}
+}
+
+function handleEvent(name, data) {
+  switch (name) {
+    case 'run':
+      rememberRun(data.run_id);
+      document.getElementById('connection-notice').style.display = 'none';
+      refreshRuns();
+      break;
+    case 'interrupted':
+      streamTerminal = true;
+      setRunState('interrupted', '任务已中断 · 可继续');
+      break;
+    case 'paused':
+      streamTerminal = true;
+      setRunState('paused', '已暂停 · 已保存');
+      showToast(data.message || '已保存进度，可以继续。', 'success');
+      break;
+    case 'init':
+      handleInit(data);
+      break;
+    case 'agent_status':
+      updateAgentStatus(data.agent, data.status);
+      break;
+    case 'message':
+      addMessage(data);
+      break;
+    case 'tool_call':
+      addMessage({ type: 'Tool', content: `${data.name}(${data.args})`, timestamp: data.timestamp });
+      break;
+    case 'report_section':
+      updateReport(data.section, data.content);
+      break;
+    case 'stats':
+      updateStats(data);
+      break;
+    case 'complete':
+      streamTerminal = true;
+      setRunState('completed', '研究已完成');
+      refreshLibrary(true);
+      showToast('研究完成，完整报告已生成。', 'success');
+      try { localStorage.removeItem('tradingagents-active-run'); } catch (_) {}
+      if (data.performance && data.performance.operations) {
+        const totals = {llm:0, data:0};
+        for (const operation of data.performance.operations) totals[operation.kind] = (totals[operation.kind] || 0) + operation.seconds;
+        addMessage({type:'System', content:`累计模型调用耗时 ${totals.llm.toFixed(1)} 秒，数据请求耗时 ${totals.data.toFixed(1)} 秒。`, timestamp:new Date().toLocaleTimeString()});
+      }
+      break;
+    case 'error':
+      streamTerminal = true;
+      setRunState('failed', '研究已中断');
+      showToast(data.message, 'error');
+      addMessage({ type: 'Error', content: data.message, timestamp: new Date().toLocaleTimeString() });
+      break;
+  }
+}
+
+// ── Progress Grid ────────────────────────────────────────────────────────────
+const AGENT_LABELS = {
+  'Market Analyst':['市场分析师','价格与趋势','MK'],
+  'Sentiment Analyst':['情绪分析师','新闻语气与预期','SE'],
+  'News Analyst':['新闻分析师','事件与信息','NW'],
+  'Fundamentals Analyst':['基本面分析师','财报与经营','FN'],
+  'Compliance Analyst':['合规分析师','规则与约束','CO'],
+  'Financial Modeler':['财务建模师','财务预测','FM'],
+  'Valuation Analyst':['估值分析师','价值与价格','VA'],
+  'Competitive Analyst':['竞争分析师','行业与护城河','CP'],
+  'Catalyst Analyst':['催化剂分析师','未来关键事件','CA'],
+  'Bull Researcher':['多头研究员','机会与增长','BL'],
+  'Bear Researcher':['空头研究员','风险与质疑','BR'],
+  'Research Manager':['研究经理','整合研究观点','RM'],
+  'Trader':['交易员','形成交易计划','TR'],
+  'Aggressive Analyst':['积极型分析师','收益空间','AG'],
+  'Neutral Analyst':['中性分析师','平衡收益与风险','NE'],
+  'Conservative Analyst':['保守型分析师','下行风险','CS'],
+  'Portfolio Manager':['组合经理','汇总最终决策','PM'],
+};
+const ANALYST_NAMES = {market:'Market Analyst', social:'Sentiment Analyst', news:'News Analyst', fundamentals:'Fundamentals Analyst',compliance:'Compliance Analyst',modeler:'Financial Modeler',valuation:'Valuation Analyst',competitive:'Competitive Analyst',catalyst:'Catalyst Analyst'};
+const STATUS_LABELS = {pending:'待开始',in_progress:'分析中',completed:'已完成',paused:'待继续',error:'已中断',skipped:'未启用'};
+function buildProgressGrid(idle = false) {
+  const selected = getConfig().analysts.map(key => ANALYST_NAMES[key]).filter(Boolean);
+  const teams = [
+    { name:'信息分析团队', en:'ANALYSTS', agents:selected },
+    { name:'多空研究团队', en:'RESEARCH', agents:['Bull Researcher','Bear Researcher','Research Manager'] },
+    { name:'交易计划', en:'TRADING', agents:['Trader'] },
+    { name:'风险评估团队', en:'RISK REVIEW', agents:['Aggressive Analyst','Neutral Analyst','Conservative Analyst'] },
+    { name:'组合决策', en:'PORTFOLIO', agents:['Portfolio Manager'] },
+  ];
+  const grid = document.getElementById('progress-grid');
+  grid.innerHTML = teams.map((team,index) => `
+    <div class="team-block">
+      <h3><i>${String(index+1).padStart(2,'0')}</i>${team.name}<span>${team.en}</span></h3>
+      <div class="agents-list">${team.agents.map(agent => {
+        const labels = AGENT_LABELS[agent] || [agent,'','TA'];
+        return `<div class="agent-row" id="agent-${cssEscape(agent)}"><span class="agent-avatar" aria-hidden="true">${labels[2]}</span><span class="agent-copy"><span class="name">${labels[0]}</span><span class="agent-role">${labels[1]}</span></span><span class="status status-pending">${idle ? '未开始' : '待开始'}</span></div>`;
+      }).join('') || '<span class="field-note">请选择至少一个分析视角</span>'}</div>
+    </div>`).join('');
+  grid.style.display = 'grid';
+  document.getElementById('progress-empty').style.display = idle ? 'flex' : 'none';
+  document.getElementById('team-summary').textContent = idle ? `${selected.length} 个分析视角 · 等待研究开始` : '各团队正在协作';
+  document.getElementById('stat-reports').textContent = `0/${selected.length + 3}`;
+}
+function handleInit(data) {
+  if (data.ticker) syncResearchLabel({ticker:data.ticker,analysis_date:data.date});
+  if (data.agents) {
+    document.getElementById('progress-grid').style.display = 'grid';
+    document.getElementById('progress-empty').style.display = 'none';
+    data.agents.forEach(agent => updateAgentStatus(agent.agent, agent.status));
+  }
+}
+function updateAgentStatus(agent, status) {
+  agentsState[agent] = status;
+  const el = document.getElementById('agent-' + cssEscape(agent));
+  if (el) {
+    const badge = el.querySelector('.status');
+    badge.className = 'status status-' + (Object.hasOwn(STATUS_LABELS,status) ? status : 'pending');
+    badge.textContent = STATUS_LABELS[status] || status;
+  }
+  const all = Object.values(agentsState);
+  const done = all.filter(value => value === 'completed').length;
+  document.getElementById('team-summary').textContent = `${done} / ${all.length} 个成员已完成`;
+}
+function setRunState(state, label) {
+  uiRunState = state;
+  const element = document.getElementById('workspace-status');
+  document.getElementById('pulse').classList.toggle('busy', state === 'running');
+  element.dataset.state = state;
+  element.replaceChildren();
+  element.appendChild(document.createElement('i'));
+  element.appendChild(document.createTextNode(label));
+}
+function syncResearchLabel(config = null) {
+  const selected = config || getConfig();
+  document.getElementById('workspace-symbol').textContent = (selected.ticker || 'SPY').toUpperCase();
+  document.getElementById('workspace-date').textContent = selected.analysis_date || '';
+}
+function setConfigLocked(locked) {
+  document.querySelectorAll('.config-scroll input,.config-scroll select,.depth-group button').forEach(element => { element.disabled = locked; });
+}
+function updateDepthDescription() {
+  const depth = document.querySelector('#cfg-depth button.active')?.dataset.value || '1';
+  document.getElementById('depth-description').textContent = {'1':'精简讨论轮次，更快形成初步判断。','3':'多空观点充分讨论，兼顾效率与深度。','5':'增加讨论轮次，适合更细致的研究。'}[depth];
+}
+
+function cssEscape(name) {
+  return name.replace(/[^a-zA-Z0-9]/g, '-');
+}
+
+// ── Messages ─────────────────────────────────────────────────────────────────
+function addMessage(data) {
+  const list = document.getElementById('messages-list');
+  document.getElementById('messages-empty').style.display = 'none';
+
+  const row = document.createElement('div');
+  row.className = 'msg-row';
+  row.innerHTML = `
+    <span class="time">${data.timestamp || ''}</span>
+    <span class="type type-${data.type || 'System'}">${data.type || 'System'}</span>
+    <span class="content">${escapeHtml((data.content || '').slice(0, 300))}</span>
+  `;
+  list.insertBefore(row, list.firstChild);
+
+  // Keep max 200 messages
+  while (list.children.length > 200) list.removeChild(list.lastChild);
+}
+
+// ── Report ───────────────────────────────────────────────────────────────────
+let reportSections = {};
+
+function updateReport(section, content) {
+  if (clearReportEmptyOnUpdate) {
+    document.getElementById('report-empty').style.display = 'none';
+    clearReportEmptyOnUpdate = false;
+  }
+  reportSections[section] = content;
+  renderFullReport();
+}
+
+function renderFullReport() {
+  fullReport = composeReport(reportSections);
+  document.getElementById('report-content').innerHTML = simpleMarkdown(fullReport);
+  document.getElementById('report-actions').style.display = fullReport ? 'flex' : 'none';
+  document.getElementById('report-empty').style.display = fullReport ? 'none' : 'flex';
+}
+
+// ── Stats ────────────────────────────────────────────────────────────────────
+function updateStats(data) {
+  document.getElementById('stat-llm').textContent = data.llm_calls || 0;
+  document.getElementById('stat-tools').textContent = data.tool_calls || 0;
+  document.getElementById('stat-tokens-in').textContent = formatTokens(data.tokens_in);
+  document.getElementById('stat-tokens-out').textContent = formatTokens(data.tokens_out);
+  document.getElementById('stat-reports').textContent = `${data.reports_done || 0}/${data.reports_total || 0}`;
+  const mins = Math.floor((data.elapsed || 0) / 60);
+  const secs = Math.floor(data.elapsed || 0) % 60;
+  document.getElementById('stat-elapsed').textContent =
+    String(mins).padStart(2, '0') + ':' + String(secs).padStart(2, '0');
+}
+
+function formatTokens(n) {
+  if (!n) return '0';
+  if (n >= 1000) return (n / 1000).toFixed(1) + 'k';
+  return String(n);
+}
+
+// ── Helpers ──────────────────────────────────────────────────────────────────
+function switchTab(name) {
+  if (name === 'history') { showPage('history'); return; }
+  document.querySelectorAll('.tabs button:not([hidden])').forEach(button => {
+    const active = button.dataset.tab === name;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-selected', String(active));
+    button.tabIndex = active ? 0 : -1;
+  });
+  document.querySelectorAll('.rail-link').forEach(button => {
+    const active = button.dataset.view === name;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-current', active ? 'page' : 'false');
+  });
+  if (window.matchMedia('(max-width:850px)').matches) document.getElementById('results-panel').scrollIntoView({behavior:'auto',block:'start'});
+  if (name === 'report' && klineChart) requestAnimationFrame(() => klineChart.resize());
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.toggle('active', c.id === 'tab-' + name));
+}
+
+function onComplete() {
+  running = false;
+  document.getElementById('btn-start').disabled = false;
+  document.getElementById('btn-start').innerHTML = '<span>开始新研究</span><svg><use href="#i-arrow"/></svg>';
+  setConfigLocked(false);
+  document.getElementById('connection-notice').style.display = 'none';
+  runConfirmed = false;
+  document.getElementById('btn-stop').style.display = 'none';
+  document.getElementById('btn-stop').disabled = false;
+  document.getElementById('btn-stop').textContent = '暂停并保存';
+  refreshRuns();
+  if (eventSource) { eventSource.close(); eventSource = null; }
+}
+
+function copyReport() {
+  if (!fullReport) return;
+  navigator.clipboard.writeText(fullReport).then(() => {
+    showToast('报告已复制到剪贴板', 'success');
+  }).catch(() => showToast('复制失败', 'error'));
+}
+
+function exportPDF() {
+  if (!activeRunId || !fullReport) { showToast('请先生成研究报告。', 'error'); return; }
+  openReportWindow(activeRunId, true);
+}
+
+function openReportWindow(id, printing, archive = false) {
+  // Capture only the chart currently displayed; the report page checks its run/date.
+  let snapshot = null;
+  if (!archive && klineSnapshot && klineChart && document.getElementById('kline-chart').style.display !== 'none') {
+    try {
+      snapshot = {...klineSnapshot, image:klineChart.getDataURL({type:'png',pixelRatio:2,backgroundColor:'#fff'}),
+        label:document.getElementById('kline-ticker-label').textContent};
+    } catch (_) {}
+  }
+  if (archive) snapshot = archiveSnapshot(id);
+  const page = window.open(`/api/runs/${encodeURIComponent(id)}/report${printing ? '?print=1' : ''}`, '_blank');
+  if (!page) { showToast('请允许本地页面打开报告窗口。', 'error'); return; }
+  const origin = window.location.origin;
+  const receive = event => {
+    if (event.origin !== origin || event.source !== page || event.data?.type !== 'report-ready' || event.data.runId !== id) return;
+    page.postMessage({type:'report-chart',runId:id,snapshot},origin);
+    window.removeEventListener('message', receive);
+  };
+  window.addEventListener('message', receive);
+  setTimeout(() => window.removeEventListener('message', receive), 30000);
+}
+
+function downloadReport() {
+  if (!fullReport) return;
+
+  // Convert markdown to clean plain text
+  let plainText = fullReport
+    // Remove markdown headers (##, ###, etc.) -> keep text
+    .replace(/^#{1,6}\s+/gm, '')
+    // Remove bold/italic markers
+    .replace(/\*\*(.+?)\*\*/g, '$1')
+    .replace(/\*(.+?)\*/g, '$1')
+    // Remove inline code backticks
+    .replace(/`([^`]+)`/g, '$1')
+    // Remove blockquote markers
+    .replace(/^>\s?/gm, '')
+    // Convert horizontal rules to a separator line
+    .replace(/^---$/gm, '―'.repeat(50))
+    // Normalize bullet points
+    .replace(/^- /gm, '• ');
+
+  const blob = new Blob([plainText], { type: 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `report_${document.getElementById('cfg-ticker').value}_${new Date().toISOString().slice(0,10)}.txt`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function showToast(msg, type) {
+  const toast = document.createElement('div');
+  toast.className = 'toast toast-' + type;
+  toast.textContent = msg;
+  document.body.appendChild(toast);
+  setTimeout(() => { toast.style.opacity = '0'; toast.style.transition = '0.3s'; }, 4000);
+  setTimeout(() => toast.remove(), 4500);
+}
+
+// ── K-line chart ─────────────────────────────────────────────────────────────
+let klineChart = null;
+let klineTicker = null;
+let klinePeriodBtn = null;
+let klineController = null;
+let klineVersion = 0;
+let klineSnapshot = null;
+
+function ensureKlineChart() {
+  if (klineChart) return klineChart;
+  const el = document.getElementById('kline-chart');
+  if (!el || typeof echarts === 'undefined') return null;
+  klineChart = echarts.init(el);
+  window.addEventListener('resize', () => klineChart && klineChart.resize());
+  return klineChart;
+}
+
+async function loadKline(ticker, days) {
+  const version = ++klineVersion;
+  if (klineController) klineController.abort();
+  klineController = new AbortController();
+  const signal = klineController.signal;
+  const endDate = document.getElementById('workspace-date').textContent;
+  klineTicker = ticker;
+  klineSnapshot = null;
+  const label = document.getElementById('kline-ticker-label');
+  const chartElement = document.getElementById('kline-chart');
+  document.getElementById('kline-wrap').style.display = 'block';
+  chartElement.style.display = 'none';
+  if (klineChart) klineChart.clear();
+  if (!ticker) { label.textContent = '请选择研究标的'; return; }
+  const chart = ensureKlineChart();
+  if (!chart) { label.textContent = `${ticker} · 图表组件暂不可用，研究报告仍可查看`; return; }
+  label.textContent = `${ticker} · 加载行情中…`;
+  try {
+    const response = await fetch(`/api/kline/${encodeURIComponent(ticker)}?days=${days}&end_date=${encodeURIComponent(endDate)}`, {signal});
+    if (!response.ok) throw new Error('HTTP ' + response.status);
+    const data = await response.json();
+    if (version !== klineVersion) return;
+    if (data.status !== 'ok' || !data.candles?.length) {
+      label.textContent = `${ticker} · ${data.error || '暂无行情数据'}`;
+      return;
+    }
+    chartElement.style.display = 'block';
+    chart.resize();
+    renderKline(chart, data);
+    klineSnapshot = {ticker, endDate, days, data};
+  } catch (err) {
+    if (version !== klineVersion || err.name === 'AbortError') return;
+    label.textContent = `${ticker} · 行情暂不可用，可切换周期重试`;
+    chartElement.style.display = 'none';
+  }
+}
+
+function renderKline(chart, data) {
+  const candles = data.candles;
+  const dates = candles.map(c => c.date);
+  const kdata = candles.map(c => [c.open, c.close, c.low, c.high]);
+  const volumes = candles.map((c, i) => ({
+    value: c.volume,
+    itemStyle: { color: c.close >= c.open ? 'rgba(233,84,96,0.55)' : 'rgba(76,175,144,0.55)' },
+  }));
+  const last = candles[candles.length - 1];
+  const previous = candles[candles.length - 2];
+  const change = previous && previous.close ? ((last.close - previous.close) / previous.close * 100) : 0;
+  const up = change >= 0;
+
+  document.getElementById('kline-ticker-label').textContent =
+    `${data.ticker} ${last ? `${last.close} ${data.currency || ''} (${up ? '+' : ''}${change.toFixed(2)}%) · ${last.date}` : ''}${data.adjustment === 'none' ? ' · 不复权' : ''}`;
+  document.getElementById('kline-ticker-label').title = `来源: ${data.source || ''}；成交量单位: ${data.volume_unit === 'shares' ? '股' : (data.volume_unit || '')}`;
+
+  chart.setOption({
+    backgroundColor: 'transparent',
+    animation: false,
+    tooltip: {
+      trigger: 'axis', axisPointer: { type: 'cross' },
+      backgroundColor: '#ffffff', borderColor: '#dfe6dc', textStyle: { color: '#45604e', fontSize: 11 },
+    },
+    axisPointer: { link: [{ xAxisIndex: 'all' }] },
+    grid: [
+      { left: 56, right: 16, top: 12, height: '62%' },
+      { left: 56, right: 16, top: '76%', height: '16%' },
+    ],
+    xAxis: [
+      { type: 'category', data: dates, boundaryGap: true, axisLine: { lineStyle: { color: '#dfe6dc' } }, axisLabel: { color: '#98a793', fontSize: 10 } },
+      { type: 'category', gridIndex: 1, data: dates, boundaryGap: true, axisLine: { lineStyle: { color: '#dfe6dc' } }, axisLabel: { show: false } },
+    ],
+    yAxis: [
+      { scale: true, position: 'left', splitLine: { lineStyle: { color: '#f1f4ee' } }, axisLabel: { color: '#98a793', fontSize: 10 } },
+      { scale: true, gridIndex: 1, splitLine: { show: false }, axisLabel: { show: false } },
+    ],
+    dataZoom: [
+      { type: 'inside', xAxisIndex: [0, 1], start: 55, end: 100 },
+      { type: 'slider', xAxisIndex: [0, 1], top: '94%', height: 18, borderColor: '#dfe6dc', backgroundColor: '#f3f5ee', fillerColor: 'rgba(112,144,108,0.12)', handleStyle: { color: '#70906c' }, textStyle: { color: '#98a793', fontSize: 10 } },
+    ],
+    series: [
+      {
+        name: 'K线', type: 'candlestick', data: kdata,
+        itemStyle: {
+          color: '#e95460', color0: '#4caf90',
+          borderColor: '#e95460', borderColor0: '#4caf90',
+        },
+      },
+      {
+        name: '成交量', type: 'bar', xAxisIndex: 1, yAxisIndex: 1, data: volumes,
+      },
+    ],
+  });
+}
+
+function setupKlineControls() {
+  const wrap = document.getElementById('kline-periods');
+  if (!wrap) return;
+  wrap.addEventListener('click', e => {
+    const btn = e.target.closest('.kline-pbtn');
+    if (!btn || !klineTicker) return;
+    wrap.querySelectorAll('.kline-pbtn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    loadKline(klineTicker, parseInt(btn.dataset.days, 10));
+  });
+}
+
+document.addEventListener('DOMContentLoaded', setupKlineControls);
+
+</script>
+<script src="/static/studio.js"></script>
+<script async src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+<script src="{{ url_for('static', filename='chatgpt.js') }}"></script>
+</body>
+</html>
